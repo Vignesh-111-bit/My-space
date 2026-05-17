@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // Phase 3: Primitive Definition & Global Helpers
+    // -------------------------------------------------------------------------
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Pillar 2)
+    // -------------------------------------------------------------------------
+
+    // Pillar 2 & 11: Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['study_goal_minutes', 'hydration_goal_ml', 'sleep_goal_hours', 'username']) &&
+             data.keys().size() == 4 &&
+             data.study_goal_minutes is number &&
+             data.hydration_goal_ml is number &&
+             data.sleep_goal_hours is number &&
+             data.username is string && data.username.size() <= 100;
+    }
+
+    function isValidAssignment(data) {
+      return data.keys().hasAll(['id', 'course', 'title', 'due_date', 'status']) &&
+             data.keys().size() == 5 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.course is string && data.course.size() <= 64 &&
+             data.title is string && data.title.size() <= 200 &&
+             data.due_date is string && data.due_date.size() == 10 &&
+             data.status in ['inbox', 'progress', 'crucial', 'completed'];
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['id', 'title', 'color', 'study_notes']) &&
+             data.keys().size() == 4 &&
+             data.id is string && data.id.size() <= 128 &&
+             data.title is string && data.title.size() <= 64 &&
+             data.color is string && data.color.size() <= 20 &&
+             data.study_notes is string && data.study_notes.size() <= 5000;
+    }
+
+    function isValidHistory(data) {
+      return data.keys().hasAll(['date', 'study_minutes', 'workout_done', 'energy_score', 'hydration_ml', 'sleep_hours']) &&
+             data.date is string &&
+             data.study_minutes is number &&
+             data.workout_done is bool &&
+             data.energy_score is number &&
+             data.hydration_ml is number &&
+             data.sleep_hours is number;
+    }
+
+    function isValidRoutine(data) {
+       return data.keys().hasAll(['id', 'name', 'muscles', 'exercises']) &&
+              data.id is string &&
+              data.name is string &&
+              data.muscles is string &&
+              data.exercises is list;
+    }
+
+    // -------------------------------------------------------------------------
+    // Match Blocks
+    // -------------------------------------------------------------------------
+
+    // Global Safety Net (Pillar 4.1)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /system/heartbeat {
+      allow read: if true;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidUserProfile(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['study_goal_minutes', 'hydration_goal_ml', 'sleep_goal_hours', 'username']);
+      
+      match /assignments/{assignmentId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(assignmentId) && isValidAssignment(incoming());
+        allow update: if isOwner(userId) && isValidId(assignmentId) && isValidAssignment(incoming()) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['course', 'title', 'due_date', 'status']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /courses/{courseId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(courseId) && isValidCourse(incoming());
+        allow update: if isOwner(userId) && isValidId(courseId) && isValidCourse(incoming()) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['title', 'color', 'study_notes']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /workout_sessions/{sessionId} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidId(sessionId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /routines/{routineId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(routineId) && isValidRoutine(incoming());
+        allow update: if isOwner(userId) && isValidId(routineId) && isValidRoutine(incoming()) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'muscles', 'exercises']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /daily_history/{historyId} {
+        allow list, get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(historyId) && isValidHistory(incoming());
+        allow update: if isOwner(userId) && isValidId(historyId) && isValidHistory(incoming()) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['study_minutes', 'workout_done', 'workout_name', 'energy_score', 'hydration_ml', 'sleep_hours']);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

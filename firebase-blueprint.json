@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "Assignment": {
+      "title": "Assignment",
+      "description": "An academic task or assignment",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "course": { "type": "string" },
+        "title": { "type": "string" },
+        "due_date": { "type": "string" },
+        "status": { "type": "string", "enum": ["inbox", "progress", "crucial", "completed"] }
+      },
+      "required": ["id", "course", "title", "due_date", "status"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "An academic subject or course",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "color": { "type": "string" },
+        "study_notes": { "type": "string" }
+      },
+      "required": ["id", "title", "color"]
+    },
+    "WorkoutSession": {
+      "title": "WorkoutSession",
+      "description": "A completed workout session",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "exercises": { "type": "array" },
+        "date": { "type": "string" }
+      },
+      "required": ["id", "name", "exercises", "date"]
+    },
+    "Routine": {
+      "title": "Routine",
+      "description": "A workout routine template",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "muscles": { "type": "string" },
+        "exercises": { "type": "array" }
+      },
+      "required": ["id", "name", "muscles", "exercises"]
+    },
+    "DailyHistory": {
+      "title": "DailyHistory",
+      "description": "Daily metrics for study and fitness",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "study_minutes": { "type": "number" },
+        "workout_done": { "type": "boolean" },
+        "workout_name": { "type": "string" },
+        "energy_score": { "type": "number" },
+        "hydration_ml": { "type": "number" },
+        "sleep_hours": { "type": "number" }
+      },
+      "required": ["date", "study_minutes", "workout_done", "energy_score", "hydration_ml", "sleep_hours"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User specific settings and goals",
+      "type": "object",
+      "properties": {
+        "study_goal_minutes": { "type": "number" },
+        "hydration_goal_ml": { "type": "number" },
+        "sleep_goal_hours": { "type": "number" },
+        "username": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Root user document"
+    },
+    "/users/{userId}/assignments/{assignmentId}": {
+      "schema": "Assignment",
+      "description": "User assignments"
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": "Course",
+      "description": "User courses"
+    },
+    "/users/{userId}/workout_sessions/{sessionId}": {
+      "schema": "WorkoutSession",
+      "description": "User workout sessions"
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": "Routine",
+      "description": "User workout routines"
+    },
+    "/users/{userId}/daily_history/{historyId}": {
+      "schema": "DailyHistory",
+      "description": "User daily history logs"
+    }
+  }
+}

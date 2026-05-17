@@ -1,0 +1,8 @@
+{
+  "name": "AuraSync",
+  "description": "Unified productivity and fitness hub for mental focus and physical training.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
